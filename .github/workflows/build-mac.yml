@@ -11,6 +11,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -38,6 +41,20 @@ jobs:
           file build/bin/voice-helper-mac
       - name: Build and audit macOS installers
         run: node release-mac.cjs --arch="${{ github.event.inputs.arch || 'universal' }}"
+      - name: List built artifacts
+        run: ls -lh dist-mac/*.dmg dist-mac/*.zip release-mac/
+      - name: Publish macOS installers to GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: 鲸鱼娘 macOS ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          files: |
+            dist-mac/*.dmg
+            release-mac/SHA256.txt
+            release-mac/security-audit.json
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
