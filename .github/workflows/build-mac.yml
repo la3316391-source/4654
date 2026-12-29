@@ -1,0 +1,50 @@
+name: build-mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "arm64, x64 或 universal"
+        required: false
+        default: universal
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Syntax & config checks
+        run: |
+          node --check main.js
+          node --check preload.js
+          node --check whale-exec.mjs
+          node --check release-mac.cjs
+          node release-mac.cjs --check-config --arch="${{ github.event.inputs.arch || 'universal' }}"
+      - name: Build macOS voice helper
+        run: |
+          chmod +x scripts/build-mac-voice.sh
+          scripts/build-mac-voice.sh "${{ github.event.inputs.arch || 'universal' }}"
+          file build/bin/voice-helper-mac
+      - name: Build and audit macOS installers
+        run: node release-mac.cjs --arch="${{ github.event.inputs.arch || 'universal' }}"
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: whale-girl-macos-${{ github.event.inputs.arch || 'universal' }}
+          if-no-files-found: error
+          path: |
+            dist-mac/*.dmg
+            dist-mac/*.zip
+            release-mac/SHA256.txt
+            release-mac/security-audit.json

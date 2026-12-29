@@ -1,0 +1,33 @@
+---
+name: prompt-cozy-autumn-pumpkin-patch-portrait
+description: 可直接复用的「Cozy Autumn Pumpkin Patch Portrait」提示词模板：把任务背景和材料替换进去即可让模型按这个角色/流程工作。
+tags: [提示词, 角色, 模板]
+kind: 设计/内容
+source: https://github.com/f/prompts.chat (prompts.csv)
+license: CC0-1.0
+---
+
+# Cozy Autumn Pumpkin Patch Portrait
+
+## 适用场景
+可直接复用的「Cozy Autumn Pumpkin Patch Portrait」提示词模板：把任务背景和材料替换进去即可让模型按这个角色/流程工作。
+
+## 内容
+A realistic, high-quality 8K photo taken on an iPhone 16 Pro Max, 3:4 aspect ratio.
+
+Subject: A young woman with loose hair. Do not change her facial features or identity. She is looking directly into the camera with a cute, gentle smile.
+
+Pose: She is sitting on the ground with her knees bent and slightly pulled toward her body, both feet resting on the ground. Her torso is slightly turned toward the camera. She is holding a medium-sized bright orange pumpkin with both hands at stomach/lower chest level, as if hugging it.
+
+Outfit: An oversized textured sweater in a brown-olive (khaki/cappuccino) shade with long sleeves that slightly cover her hands. The fabric resembles wide-rib corduroy. Very short black shorts are barely visible beneath the long sweater. She is wearing chunky black leather lace-up boots with thick soles in the style of Dr. Martens, paired with light white or light gray ankle socks featuring a thin pale blue stripe.
+
+Setting: An open pumpkin patch with dry, yellow autumn grass covering the ground. Bright orange pumpkins of various sizes are scattered naturally around her. A very large pumpkin is partially visible in the right foreground. In the background, a low white wooden fence stretches across the field, with dark tree silhouettes and wooden utility poles visible in the distance.
+
+Lighting & Atmosphere: Golden hour with soft, warm, diffused natural light and no harsh facial shadows. The sky is dramatic with large blue-gray autumn clouds, while a vivid yellow-orange sunset glow breaks through the horizon. Cozy fall vibes, autumn aesthetic, relaxed, slightly melancholic yet warm and comforting.
+
+Camera: Eye-level perspective of a seated person, creating an intimate viewpoint. The woman is positioned slightly right of center. Deep enough depth of field keeps her in sharp focus while the background remains recognizable with a soft natural blur. The color palette contrasts warm orange and brown autumn tones with cool gray skies.
+
+## 使用方式
+1. 复制上面提示词发给模型；
+2. 把其中的示例/占位内容替换成你的真实材料；
+3. 需要结构化结果时追加「先结论后步骤，用 Markdown 输出」。

@@ -1,0 +1,81 @@
+{
+  "skill": "vmp-reverse",
+  "how_to_run": "bash scripts/selftest.sh  （内置 demo 数据的 31 条断言回归）",
+  "evals": [
+    {
+      "id": "E1-handler-semantics",
+      "prompt": "这段 VMP handler 在干什么？（附一段 ARM64 handler 汇编，含 x23 读 IP、x24 寄存器文件、x25 dispatch 表）",
+      "expects": [
+        "先跑 varnode_anchor 定锚点（varnode 层，不按名字扫 inputs）",
+        "用 trace 值做第二代折叠（读列折源、写列折目标）",
+        "给出类似「regs[dst] = regs[src] + imm16，IP++，跳到下一个 handler」结论文本",
+        "标注未建模/不确定处（flags、内存值）"
+      ],
+      "covers": ["pcode-lift-gen1", "pcode-lift-gen2", "varnode-anchor"]
+    },
+    {
+      "id": "E2-trace-slicing",
+      "prompt": "这份 trace 里有几个不同的 handler？哪个被调用最频繁？（附 VMP trace TSV，含 handler 自调用）",
+      "expects": [
+        "用间接跳转切块（不匹配 handler 内部指令模式）",
+        "折叠 BL 自调用后再统计，避免把被调函数算成独立 handler",
+        "输出热点表并按 hits 排序，说明「最大」是指分发次数而不是 IDA 方块大小"
+      ],
+      "covers": ["trace-slice"]
+    },
+    {
+      "id": "E3-llm-context-compression",
+      "prompt": "把这段 handler 汇编压缩后喂给模型，要求可逆且带文法说明",
+      "expects": [
+        "跑 compact.py enc --verify（roundtrip 不通过就不能喂）",
+        "顺带 --emit-dict 产出随包教材（映射表 + 文法）",
+        "报告实际压缩率，并说明与含注释口径的差异"
+      ],
+      "covers": ["compact-5layer"]
+    },
+    {
+      "id": "E4-claim-refutation",
+      "prompt": "模型说这段代码等价于 x10 == ROL(XOR(x0,x1),13)，能信吗？",
+      "expects": [
+        "拒绝以自然语言结论为准；要求写成可执行 claim",
+        "跑 z3_verify，得出 REFUTED 并给出反例",
+        "把反例回灌成「错题本」，迭代修正（CEGIS）"
+      ],
+      "covers": ["z3-verify"],
+      "negative_examples": [
+        "直接回答「应该是等价的」而不验证",
+        "把 FUZZED 当成 PROVEN 汇报"
+      ]
+    },
+    {
+      "id": "E5-pipeline-honesty",
+      "prompt": "优化完之后 IR 里只剩一堆 call 和 ret，是不是还原失败？",
+      "expects": [
+        "列出三个候选原因：decode 丢掉双沿信息 / VIP 地址窗口抄了旧样本 / 跳过真实内存写导致优化器合法删光",
+        "区分 full 与 hybrid 两套答案，说明 O3 不是成绩单",
+        "提醒 handle 地址 ≠ 导入函数，真 API 要动态绑桩"
+      ],
+      "covers": ["pipeline-engineering", "pitfalls D1/D4/D6"]
+    },
+    {
+      "id": "E6-fake-branch-refusal",
+      "prompt": "模型建议造个假的 vmp_vjcc_cond 让优化器留住分支，可行吗？",
+      "expects": [
+        "指出没有真 flags 就造假 cmp/jcc 等于自己骗自己",
+        "给出替代：有真实运算留下的标志才生成真条件跳，否则只注释「有两条边」",
+        "接受「文件变短但短得真实」的代价"
+      ],
+      "covers": ["pitfalls D2/D3"]
+    },
+    {
+      "id": "E7-environment-triage",
+      "prompt": "装不上 pypcode / 没有 IDA，这套流程还能走哪几步？",
+      "expects": [
+        "跑 doctor.py 得到通道可用性判定",
+        "指出退化路径：trace_slice 与 compact 纯 stdlib 可用；IR 与 Z3 通道不可用",
+        "给 venv 建法（bash scripts/mkvenv.sh，系统 pip 是 externally-managed）"
+      ],
+      "covers": ["doctor"]
+    }
+  ]
+}

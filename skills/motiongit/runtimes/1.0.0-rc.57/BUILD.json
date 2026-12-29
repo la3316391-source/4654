@@ -1,0 +1,20 @@
+{
+  "profile": "motiongit.public-helper-build/1",
+  "helperVersion": "1.0.0-rc.57",
+  "releaseContractMinimumHelper": "1.0.0-rc.3",
+  "sourceSnapshot": "554d9a9f6f4ba229a7afcf2e90a23da894418c36",
+  "entry": "scripts/motion.mjs",
+  "sha256": "1f239f5688b21ded0cefe2c583d1704ee3c35ea22421ca9ab7929f92502b7ff9",
+  "bytes": 893055,
+  "minimumNode": 22,
+  "profiles": [
+    "personal-download-v1",
+    "protected-v1",
+    "protected-objects-v1",
+    "motiongit.git-update/1",
+    "motiongit.git-zip-update/1",
+    "split-root-v1",
+    "native-python-node/1",
+    "html-canvas/1"
+  ]
+}

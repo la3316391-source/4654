@@ -1,0 +1,84 @@
+{
+  "name": "whale-girl",
+  "productName": "鲸鱼娘",
+  "version": "1.0.17",
+  "description": "鲸鱼娘 · 本地智能体工作台",
+  "main": "main.js",
+  "author": "Whale Girl",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --dir",
+    "release": "node release.cjs",
+    "release:mac": "node release-mac.cjs"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.whalegirl.agent",
+    "productName": "鲸鱼娘",
+    "directories": {
+      "output": "dist-fixed"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "whale-exec.mjs",
+      "whale-sky.html",
+      "voice-helper.ps1",
+      "icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "skills",
+        "to": "skills"
+      },
+      {
+        "from": "skills-all",
+        "to": "skills-all"
+      },
+      {
+        "from": "vendor",
+        "to": "vendor"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "icon.png",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ],
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "鲸鱼娘需要麦克风权限以提供实时中文语音输入。",
+        "NSSpeechRecognitionUsageDescription": "鲸鱼娘需要语音识别权限以将语音转换为文字。",
+        "NSScreenCaptureUsageDescription": "鲸鱼娘需要屏幕录制权限以执行截图工具。"
+      },
+      "extraResources": [
+        {
+          "from": "build/bin/voice-helper-mac",
+          "to": "voice-helper-mac"
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "WhaleGirl-${version}.exe"
+    }
+  }
+}

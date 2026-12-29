@@ -1,0 +1,186 @@
+{
+  "skill": "vmp-reverse",
+  "measured_on": {
+    "host": "Arch Linux, python3.14",
+    "venv": "<skill>/.venv  (pypcode 4.0.0, keystone 0.9.2, z3 5.1.0)",
+    "ida": "IDA Pro 9.4 + idaq (/home/vvling/.local/bin/idaq)",
+    "date": "2026-09-28"
+  },
+  "strength_labels": "observed=本机实跑复现 | inferred=由原文/规范推得未跑 | unverified=未验证假设",
+  "capabilities": [
+    {
+      "id": "pcode-lift-gen1",
+      "script": "scripts/pcode_lift.py --mode gen1",
+      "does": "汇编字节 → P-code 第一代骨架，按 IMARK 切指令边界，归一化 LOAD/STORE 空间标记",
+      "depends": ["pypcode", "keystone"],
+      "strength": "observed",
+      "evidence": "16 条 handler 汇编 → 42 条 op；add w9,w9,#1 炸出 7 条（含 INT_CARRY/INT_SCARRY）；unique[0xbc00] 在 4 处复用（同一 offset 不同值）",
+      "known_limits": ["keystone 不认 ARMv8.1 LSE 原子指令（实测 0.9.2）；一条编不出来会带崩整块"]
+    },
+    {
+      "id": "pcode-lift-gen2",
+      "script": "scripts/pcode_lift.py --mode gen2 --trace run.tsv",
+      "does": "trace 折叠影子：读列折源、写列折目标、常量折叠传播",
+      "depends": ["pypcode", "keystone"],
+      "strength": "observed",
+      "evidence": "完整复现帖子 §7 走读：smaddl → 0x7c4f75c200；ldrsh → 0xfffffffffffffb60；ldr x10,[x24,x10,lsl#3] → 地址 0x7853c84248 读值 0x7853c84200；dispatch 查表 → 下一个 handler 入口 0x2e8a000",
+      "known_limits": [
+        "trace 不记 flags/NZCV → cbz/tbz/csel 穿透会断",
+        "trace 不记「内存地址→值」→ LOAD 只能靠输出寄存器反折",
+        "unique 值 trace 不记 → 只能靠输入折成常量后化简消掉"
+      ]
+    },
+    {
+      "id": "varnode-anchor",
+      "script": "scripts/varnode_anchor.py --auto | --seed x23=ip ...",
+      "does": "varnode 层前向标记：识别读 IP / 写 IP / 读虚拟寄存器 / 写虚拟寄存器 / dispatch 查表；按 offset 认寄存器",
+      "depends": ["pypcode", "keystone"],
+      "strength": "observed",
+      "evidence": "帖子 §8 的判定表五类全部命中；候选基址表按 offset 列出（x23 0x40b8 / x24 0x40c0 / x25 0x40c8）",
+      "known_limits": [
+        "自动锚点命名（--auto）是启发式，正式分析请手工 --seed",
+        "同 offset 不同宽度的视图（x23/w23）会一起染色，这是刻意的"
+      ]
+    },
+    {
+      "id": "trace-slice",
+      "script": "scripts/trace_slice.py --trace run.tsv [--fold-bl] [--dump-handlers DIR]",
+      "does": "按间接跳转切 handler 块、热点统计、IP 步进分布、BL 自调用折叠",
+      "depends": [],
+      "strength": "observed",
+      "evidence": "17 行含一次自调用的 trace 折叠后 13 行；被调函数内部 4 条被折掉；切块收敛为 3 块；热点表按 hits 排序",
+      "known_limits": [
+        "间接跳转识别靠 mnemonic 启发式（br/jmp/call reg/内存形式）；畸形反汇编文本会漏判",
+        "BL 折叠假设 trace 是**执行顺序**（真实 trace 都是）；静态顺序的 trace 不适用"
+      ]
+    },
+    {
+      "id": "compact-5layer",
+      "script": "scripts/compact.py enc/dec --verify",
+      "does": "五层无损语义压缩（助记符/寄存器/常量与符号池/序列字典）+ roundtrip 自检 + 随包教材",
+      "depends": [],
+      "strength": "observed",
+      "evidence": "玩具 VM 45 条：761 字符 → 476 字符（剩余 62%），roundtrip 通过；重复 dispatch 骨架被抽成 DCT 1；handler_table → $0；svc 被 EF 原样封装",
+      "known_limits": [
+        "未入表立即数保留 0x 前缀（刻意，避免解码歧义），压缩率因此低于原帖口径",
+        "arm64 寄存器别名折叠（w8→x8）使 roundtrip 基准是归一化后文本",
+        "原帖报「1385→381 字符 / 压掉 72%」，统计口径含注释；本实现只统计指令行"
+      ]
+    },
+    {
+      "id": "z3-verify",
+      "script": "scripts/z3_verify.py --claim '...'",
+      "does": "block 级符号执行（真值通道）+ claim 解析（提议通道）→ Z3 等价判定；超时降级差分测试",
+      "depends": ["z3", "pypcode", "keystone"],
+      "strength": "observed",
+      "evidence": "XOR 等价 → PROVEN；把 ror 说成 rol → REFUTED 并给出反例 x0=0x3ffffff/x1=0x0；LOAD8[x0+0x18] 正确 → PROVEN，偏移写错 → REFUTED；**真实 VMP x86-64 解码块**（sub r9,1 / not al / cwde / stc / movzx eax,[r9] / xor al,r11b）上 `al == XOR(LOAD8[r9-1], r11b)` → PROVEN —— 一票垃圾指令被形式化证明对结果无贡献（claim 里的寄存器名按 SLEIGH 宽度建位向量：r11b 是 8 位、r11 是 64 位；字面量常量跟随另一侧宽度，两个变量位宽不同则明确报错）",
+      "known_limits": [
+        "内存用 byte-array 模型 + 同址读缓存；对抗性内存别名（同址不同宽度混读）可能不精确",
+        "flags 不建模（INT_CARRY/INT_SCARRY 输出 fresh 变量并记入 unsupported）",
+        "block 级，不跨基本块；MULTIEQUAL/CALLOTHER 直接标 unsupported",
+        "抗符号执行混淆（SMT-hard 谓词）会超时 → 如实降级 FUZZED/UNVERIFIED"
+      ]
+    },
+    {
+      "id": "ida-microcode",
+      "script": "scripts/ida_microcode.py（经 idaq exec 执行）",
+      "does": "导出带 ea 的 Hex-Rays microcode（m_* IR）为 JSON，可与 P-code 互证",
+      "depends": ["idaq", "IDA 9.x"],
+      "strength": "observed",
+      "evidence": "ELF x86-64 main：mba.qty=363 块、maturity=7；minsn_t 带 ea 与 dstr()；MAX_INSNS 护栏生效",
+      "known_limits": [
+        "API 细节：范围要 ranges.push_back(ida_range.range_t(...))；mba_t 无 __len__（用 .qty）；mblock_t 无 .qty（用 .head/.next）",
+        "混淆严重的函数上 microcode 也可能退化 → 退回 disasm + pypcode"
+      ]
+    },
+    {
+      "id": "doctor",
+      "script": "scripts/doctor.py",
+      "does": "环境自检与各通道可用性判定",
+      "depends": [],
+      "strength": "observed",
+      "evidence": "本机七项全绿（pypcode/keystone/z3/idaq/脚本齐全）"
+    },
+    {
+      "id": "trace-x86",
+      "script": "scripts/trace_x86.py",
+      "does": "Linux x86-64 上 ptrace 单步取 trace，产出 trace_slice/pcode_lift 吃的那套 TSV；读列=执行前值、写列=执行后值、内存列取步进前解出的有效地址",
+      "depends": ["capstone"],
+      "strength": "observed",
+      "evidence": "VMP 3.5.1 加壳的真实 ELF 上跑通：70 万步 → 492657 行；sub r9,1 记出 R9 0x9dac0f→0x9dac0e；movzx eax,[r9] 同时记出 RAX 与内存值；约 30 µs/步",
+      "known_limits": [
+        "capstone 的 regs_access() 只报隐式操作数（flags 之类），显式寄存器必须自己扫 operand 的 CS_AC_READ/WRITE",
+        "capstone 对 r8-r15 用无后缀 64 位名、对 rax 一族用 rax/eax/al；名字映射不全时读列会静默变空",
+        "内存列固定读 8 字节，未按操作数宽度裁剪",
+        "动态链接器先跑，必须用 --lo/--hi 或 --from-addr 限定记录窗口"
+      ]
+    },
+    {
+      "id": "vmp-harness",
+      "script": "VMP-unpack/vmp-lab（探针 + 加壳 + 自检）与 references/harness.md",
+      "does": "自造 VMP 样本：一类语义一个函数、SDK marker 分三种保护级别、加壳前后行为等价性比对；含加壳产物自检清单",
+      "depends": ["VMProtect 3.5.1 源码（随附 Linux makefile）", "clang"],
+      "strength": "observed",
+      "evidence": "本机从源码编出 vmprotect_con（Professional 3.5.1）；5 个 marker 自动识别为 [V]/[U]/[M]/[V]/[V]；加壳产物输出与未加壳逐字节一致且 protected=1；24 KB → 2.85 MB",
+      "known_limits": [
+        "未注册版加壳产物拒绝执行（退出码 0xDEADC0DE）→ 需把 core/VMProtectLicense.ini 放到加壳器同目录",
+        "<Protection Options=\"0\"> 会清空默认保护选项 → 跳过 startup code → 产物是死件而日志无任何警告",
+        "输入文件同目录存在 *.vmp 时会被隐式加载（即使没给 -pf）",
+        "移植坑：-lcrypto 必须排在静态库之后；third-party/libffi64.a 非 PIE，加壳器本身要 -no-pie"
+      ]
+    },
+    {
+      "id": "x86-64-real-vmp",
+      "script": "trace_x86.py + trace_slice.py --arch x64 + pcode_lift.py --arch x64",
+      "does": "在真实 VMP 3.5.1 加壳的 x86-64 ELF 上跑完整流水线：切块 → 热点 → 两代 IR → 影子穿透",
+      "depends": ["pypcode", "keystone", "capstone"],
+      "strength": "observed",
+      "evidence": "279 万行 trace 切出 2304 个执行块 / 510 个 handler 入口；热点入口即 dispatcher（hits=93 对应该 VM 函数的 93 条字节码）；handler_5ce3a1 上 r9 折成 const[0x9958de] 后 LOAD 地址完全具体化 —— 影子穿透在 x86-64 上复现成功",
+      "known_limits": [
+        "x64 上不要用 --fold-bl：实测 handler 内没有 call 自调用，而 jl 在 x86 上是条件跳转，误当链接跳转会折掉 99.8% 的行",
+        "每个 VM 函数用不同寄存器承载同一语义角色（r9/r11 vs rbx/r8/rsi）→ 锚点必须逐个函数标定",
+        "字节码读取方向都不统一（有的 sub r9,1 反向读、有的 add rbp,1 正向读）",
+        "handler 分类只有 4 类定性（普通/控制流/复合/CALL），没有操作码级分类器；公开实现（DisassembleVmp）已做到 7 类 + storeCount/loadCount 门卫",
+        "垃圾指令靠 trace 折叠「看出来」，没有显式的 dead 标记与存活计数（公开实现有）",
+        "没有 IAT / 导入还原能力；Windows 侧现成工具是 vmp3-import-fix，Linux 侧需自建（见 references/related-tools.md）"
+      ]
+    },
+    {
+      "id": "handler-classifier",
+      "script": "scripts/vmp_classify.py",
+      "does": "把切好的 handler 段按七类判据定性（vPushReg/vPopReg/vPushImm/vReadMem/vWriteMem/vLogicalOp/vExit），给出 slot / 宿主寄存器 / 立即数 / vmRegFile 读写槽位；自带死代码消除与 vmCode/vmStack/vmRegBase 自动探测",
+      "depends": ["pypcode", "keystone", "capstone"],
+      "strength": "observed",
+      "evidence": "真实 VMP 3.5.1 x86-64 样本：492657 行 trace → 14134 段；实测输出形如 `vPushReg slot=2 reg=RBX R[7] W[17,18]`、`vPopReg slot=18`、`vLogicalOp slot=18`、`vPushImm imm=0x38`；自造探针样本上两个 VM 共 58 个 distinct handler 入口，最深入口执行 765 次；unknown 段用 --profile 直方图给出判据缺口（L/S=6/4 x34、5/3 x19 两类最大）",
+      "known_limits": [
+        "判据常量（vReadMem=1S/3L、vWriteMem=2S/2L、vExit=loads>=7）来自公开实现对 VMP 3.x 的标定；换实现要重新标定，脚本为此提供 --profile 直方图",
+        "on-real-Sample unknown 占比 91.6%（自造样本 85%）—— 分类成功的那部分可靠，未命中部分如实标 unknown 而非猜；vmRegFile 读写槽位对 unknown 段仍然有效",
+        "段切分依赖 trace 里出现过的地址：循环回头切出的残段标 (fragment)",
+        "aarch64 的常量偏移（RSP/GPR 表）留了位但判据仍是 x86 假设"
+      ]
+    },
+    {
+      "id": "selftest",
+      "script": "scripts/selftest.sh",
+      "does": "自带 demo 数据的回归自检：41 条断言覆盖 IR 骨架/折叠方向/影子穿透/锚点判定/BL 折叠/roundtrip/Z3 三档/IDA microcode/x86-64 通道/handler 分类器",
+      "depends": [],
+      "strength": "observed",
+      "evidence": "PASS=41 FAIL=0（含 6 条 x86-64 断言 + 4 条分类器断言：vPushReg 判定、槽位定位、vmRegFile 读槽记录、profile 直方图）"
+    }
+  ],
+  "methodology_claims_from_sources": [
+    {"claim": "锚点必须在 varnode 层找，不能在指令层认", "source": "看雪 292911 §8", "strength": "observed"},
+    {"claim": "按 offset 认寄存器，不按名字也不按值", "source": "看雪 292911 §8", "strength": "observed"},
+    {"claim": "dispatch 模式固定：跳转后紧邻地址即 handler 入口（arm64 是 LDR+BR；x86-64 实测是 jmp rXX，且寄存器随 mutation 每次都变）", "source": "看雪 293002 §二 + 本机 x86-64 实测", "strength": "observed"},
+    {"claim": "读列折源、写列折目标，顺序先折输入再化简", "source": "看雪 292911 §6 / 293002 §0", "strength": "observed"},
+    {"claim": "BL 折叠：返回地址栈驱动、基于 offset 匹配、不依赖 RET（仅 arm64 成立；x86 上实测无自调用，且 jl 是条件跳转）", "source": "看雪 293002 §7 + 本机 x86-64 实测", "strength": "observed"},
+    {"claim": "IP 是 slot 下标；step=+1 连一半都不到", "source": "看雪 292911 §8", "strength": "inferred"},
+    {"claim": "roundtrip 是压缩流水线的出生证明", "source": "看雪 292120 §五层编码", "strength": "observed"},
+    {"claim": "LLM 产出必须是 claim 表达式，过 Z3；没有「我觉得等价」这一档", "source": "看雪 292120 §防幻觉", "strength": "observed"},
+    {"claim": "没真 flags 就别造假 cmp/jcc", "source": "看雪 292370 §4.2", "strength": "observed"},
+    {"claim": "handle 地址 ≠ 导入函数", "source": "看雪 292370 §5", "strength": "inferred"},
+    {"claim": "同一进程内不同 VM 函数用不同寄存器承载同一语义角色（r9/r11 vs rbx/r8/rsi）→ 锚点必须逐个 VM 函数单独标定", "source": "本机 VMP 3.5.1 x86-64 实测", "strength": "observed"},
+    {"claim": "折叠/切块的 arch 语义不能照搬：x86 上 jl 是条件跳转、call rel32 是 5 字节、handler 是直接 jmp 串成的多段链", "source": "本机 VMP 3.5.1 x86-64 实测", "strength": "observed"},
+    {"claim": "加壳产物必须先自检（日志含 startup code 步骤 + 入口地址与输入不同），否则分析的可能是死件", "source": "本机 vmprotect_con + 探针实测", "strength": "observed"}
+  ]
+}

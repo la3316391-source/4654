@@ -1,0 +1,23 @@
+---
+name: prompt-florentine-pietra-dura-inlay-of-a-pomegranate-br
+description: 可直接复用的「Florentine Pietra Dura Inlay of a Pomegranate Branch with Goldfinches」提示词模板：把任务背景和材料替换进去即可让模型按这个角色/流程工作。
+tags: [提示词, 角色, 模板]
+kind: 设计/内容
+source: https://github.com/f/prompts.chat (prompts.csv)
+license: CC0-1.0
+---
+
+# Florentine Pietra Dura Inlay of a Pomegranate Branch with Goldfinches
+
+## 适用场景
+可直接复用的「Florentine Pietra Dura Inlay of a Pomegranate Branch with Goldfinches」提示词模板：把任务背景和材料替换进去即可让模型按这个角色/流程工作。
+
+## 内容
+A Florentine pietra dura (commesso) hardstone inlay panel seen straight from above, in the style of 17th-century Medici grand-ducal workshops. The ground is deep black marble crossed by fine white and grey veins. A brown stone branch, built from many small fitted segments, runs diagonally from the upper left to the lower right. Two European goldfinches perch side by side on it, facing right: red faces, black-and-white heads, warm tan breasts, and black wings with bright yellow bars and white spots, all made of separate pieces of coral, onyx, alabaster, Siena marble and yellow jasper. Below them hangs one large ripe pomegranate in mottled red-brown jasper, split open to show its pale pith and clusters of glossy deep-red seeds cut as tiny polished garnet-like stones. Pointed leaves in veined green jasper and malachite branch off on both sides, their light and dark tones following the natural grain of the stone.
+
+Every shape reads as a separate, precisely fitted piece of cut stone with hairline seams and no paint. A narrow square border frames the panel: thin gold-toned bands enclosing a scrolling vine of small inlaid rosettes and tendrils on black. Soft, even museum lighting, rich saturated stone colors, crisp detail. No text, no signature. Square 1:1.
+
+## 使用方式
+1. 复制上面提示词发给模型；
+2. 把其中的示例/占位内容替换成你的真实材料；
+3. 需要结构化结果时追加「先结论后步骤，用 Markdown 输出」。

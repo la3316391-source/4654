@@ -1,0 +1,33 @@
+---
+name: prompt-808-bantou-portrait-studio
+description: 可直接复用的「808 Bantou – Portrait studio」提示词模板：把任务背景和材料替换进去即可让模型按这个角色/流程工作。
+tags: [提示词, 角色, 模板]
+kind: 设计/内容
+source: https://github.com/f/prompts.chat (prompts.csv)
+license: CC0-1.0
+---
+
+# 808 Bantou – Portrait studio
+
+## 适用场景
+可直接复用的「808 Bantou – Portrait studio」提示词模板：把任务背景和材料替换进去即可让模型按这个角色/流程工作。
+
+## 内容
+BASE – Warm studio
+Cinematic studio portrait of a Black man in his mid-40s, thick well-groomed full beard, dark smoked sunglasses with black frames, thin gold chain, short natural black hair, black oversized t-shirt, calm grounded expression, no smile. Neutral warm beige backdrop, soft directional key light from the left, subtle rim light. 85mm lens, f/2, medium close-up, eye-level. Black, cream and ochre palette with a touch of gold. Editorial, introspective, film grain.
+
+A – Chiaroscuro
+Dramatic chiaroscuro studio portrait of a Black man in his mid-40s, thick full beard, dark smoked sunglasses, thin gold chain, black t-shirt, calm intense presence. Pure black background, single hard key light from above-left, deep shadows, gold chain catching the light. 85mm, tight close-up, Rembrandt lighting, high contrast, film grain.
+
+B – Mirror
+Introspective studio portrait of a Black man in his mid-40s with thick beard and dark smoked sunglasses, thin gold chain, seated beside a large mirror, reflection slightly out of focus. Warm cream backdrop, soft window light. 50mm, medium shot, beige, black and ochre palette, editorial, subtle grain.
+
+C – Black & white
+Black and white editorial portrait of a Black man in his mid-40s, thick beard, dark sunglasses, thin chain, black cap, arms crossed, grounded posture, no smile. Light grey seamless backdrop, soft box lighting. 70mm, three-quarter angle, magazine cover aesthetic.
+
+NEGATIVE: text, watermark, logo, blurry, deformed hands, extra fingers, distorted face, plastic skin, cartoonish, cropped head
+
+## 使用方式
+1. 复制上面提示词发给模型；
+2. 把其中的示例/占位内容替换成你的真实材料；
+3. 需要结构化结果时追加「先结论后步骤，用 Markdown 输出」。

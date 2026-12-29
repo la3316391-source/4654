@@ -1,0 +1,3 @@
+interface:
+  display_name: "授权验证绕过"
+  short_description: "识别并绕过卡密/license/加密狗/联网鉴权验证"

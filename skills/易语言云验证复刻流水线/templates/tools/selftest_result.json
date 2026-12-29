@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "passed": 17,
+  "total": 17,
+  "items": [
+    {
+      "name": "卡密长度错误-31位",
+      "ok": true,
+      "detail": "(False, '卡密长度错误!')"
+    },
+    {
+      "name": "卡密长度错误-空",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "32位卡密登录成功",
+      "ok": true,
+      "detail": "登录成功"
+    },
+    {
+      "name": "license.dat 生成",
+      "ok": true,
+      "detail": "F:\\work\\小蜜蜂\\deliver\\data\\userdata\\license.dat"
+    },
+    {
+      "name": "机器码",
+      "ok": true,
+      "detail": "F7FD-0069-2F6E-44BF"
+    },
+    {
+      "name": "换绑",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "读 AI语音客服话术",
+      "ok": true,
+      "detail": "4 条"
+    },
+    {
+      "name": "关键词匹配 多少钱",
+      "ok": true,
+      "detail": "九块九"
+    },
+    {
+      "name": "关键词匹配 多词",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "未命中返回None",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "话术文件读写",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "本地TTS生成wav",
+      "ok": true,
+      "detail": "F:\\work\\小蜜蜂\\deliver\\temp\\_selftest.wav 193556 bytes"
+    },
+    {
+      "name": "可用中文语音",
+      "ok": true,
+      "detail": "['Microsoft Huihui Desktop', 'Microsoft Zira Desktop']"
+    },
+    {
+      "name": "客服处理弹幕",
+      "ok": true,
+      "detail": "今天拍明天发货哦"
+    },
+    {
+      "name": "屏蔽重复提问",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "name": "自动文字场控线程",
+      "ok": true,
+      "detail": "['【智能客服】回复用户【小美姐】：今天拍明天发货哦', '【text】屏蔽重复提问：什么时候发货', '【自动文字场控】开始，共 1 条，间隔 0.4s']"
+    },
+    {
+      "name": "原版config键保留",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

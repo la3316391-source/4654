@@ -1,0 +1,18 @@
+# python venv (rebuild with scripts/mkvenv.sh)
+.venv/
+__pycache__/
+*.py[cod]
+
+# IDA databases / disassembly artefacts
+*.i64
+*.idb
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+*.asm
+
+# scratch output produced by selftest / ad-hoc runs
+/tmp/
+*.tsv.tmp
